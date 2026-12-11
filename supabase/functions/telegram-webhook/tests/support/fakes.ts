@@ -34,6 +34,8 @@ export const user = (patch: Partial<User> = {}): User => ({
   mediaWait: null,
   aiSettings: {},
   awaitingInput: null,
+  apiTokenHash: null,
+  apiTokenCreatedAt: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...patch,

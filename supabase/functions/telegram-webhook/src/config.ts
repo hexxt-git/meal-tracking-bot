@@ -21,6 +21,12 @@ export function defaultProvider(): DefaultProvider | null {
   return { baseUrl, model, token: Deno.env.get("DEFAULT_AI_TOKEN") || null };
 }
 
+/** Base of the read-only API (SUPABASE_URL is set by Supabase in deployed functions); null where it isn't set. */
+export function apiBaseUrl(): string | null {
+  const base = Deno.env.get("SUPABASE_URL");
+  return base ? `${base}/functions/v1/telegram-webhook/api` : null;
+}
+
 export const config = {
   telegramToken: env("TELEGRAM_BOT_TOKEN"),
   webhookSecret: env("TELEGRAM_WEBHOOK_SECRET"),

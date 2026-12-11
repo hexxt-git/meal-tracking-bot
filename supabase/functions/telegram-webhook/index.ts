@@ -1,3 +1,4 @@
+import { handleApi } from "./src/api/handler.ts";
 import { config } from "./src/config.ts";
 import { retryMediaWaits } from "./src/bot/media-waits.ts";
 import { sendReminders } from "./src/bot/reminders.ts";
@@ -17,14 +18,15 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "GET" && new URL(req.url).pathname.endsWith("/health")) {
+  const path = new URL(req.url).pathname;
+  if (req.method === "GET" && path.endsWith("/health")) {
     await ping();
     return new Response("ok");
   }
+  if (path.includes("/api/")) return handleApi(req);
   if (req.method !== "POST")
     return new Response("method not allowed", { status: 405 });
 
-  const path = new URL(req.url).pathname;
   if (path.endsWith("/reminders") || path.endsWith("/photo-waits")) {
     if (
       !timingSafeEqual(

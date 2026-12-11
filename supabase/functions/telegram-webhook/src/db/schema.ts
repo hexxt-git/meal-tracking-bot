@@ -69,6 +69,8 @@ export const users = app.table("users", {
     .notNull()
     .default({}),
   awaitingInput: jsonb("awaiting_input").$type<AwaitingInput>(),
+  apiTokenHash: text("api_token_hash"),
+  apiTokenCreatedAt: tstz("api_token_created_at"),
   createdAt: tstz("created_at").notNull().defaultNow(),
   updatedAt: tstz("updated_at").notNull().defaultNow(),
 });

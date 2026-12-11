@@ -5,6 +5,7 @@ import {
   providerAction,
   welcomeAction,
 } from "./screens/advanced.ts";
+import { apiAction } from "./screens/api.ts";
 import { countryAction } from "./screens/country.ts";
 import type { CallbackQuery } from "../telegram/types.ts";
 import type { Ctx } from "./context.ts";
@@ -94,6 +95,7 @@ const HANDLERS: Record<string, Handler> = {
   prov: providerAction,
   wel: welcomeAction,
   key: keyAction,
+  api: apiAction,
   acct: accountAction,
   tz: (ctx, [mode, ...rest]) => {
     if (mode === "s") return settingsTimezone(ctx, rest);
