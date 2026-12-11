@@ -1,13 +1,21 @@
 // Read-only API: keys and the JSON a request for a day returns.
 import type { MealItem, Totals } from "./meal.ts";
 import { sumTotals } from "./meal.ts";
-import { fmtOffset, localDayLabel, localIso, localTime } from "./time.ts";
+import {
+  dayStart,
+  fmtOffset,
+  localDayLabel,
+  localIso,
+  localTime,
+} from "./time.ts";
 
 export const API_KEY_PREFIX = "mt_";
 /** Requests per key per hour. */
 export const API_REQUESTS_PER_HOUR = 120;
-/** Oldest day a request may ask for (`?days_ago=`). */
+/** Oldest day a request may reach (`?days_ago=` plus `count` - 1). */
 export const API_MAX_DAYS_AGO = 30;
+/** Days one `/days` request may return. */
+export const API_MAX_DAYS = 14;
 
 export async function hashApiKey(key: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -51,6 +59,8 @@ type DayUser = {
   targetProteinG: number | null;
   targetCarbsG: number | null;
   targetFatG: number | null;
+  /** lose, maintain or gain: whether going over a goal is a miss or the point. */
+  objective: string | null;
 };
 
 const macros = (t: Totals) => ({
@@ -67,6 +77,7 @@ export function dayPayload(user: DayUser, from: Date, meals: DayMeal[]) {
     date: localTime(from, off).slice(0, 10),
     label: localDayLabel(from, off),
     timezone: fmtOffset(off),
+    offset_minutes: off,
     goals:
       user.targetKcal == null
         ? null
@@ -75,6 +86,7 @@ export function dayPayload(user: DayUser, from: Date, meals: DayMeal[]) {
             protein_g: user.targetProteinG,
             carbs_g: user.targetCarbsG,
             fat_g: user.targetFatG,
+            objective: user.objective,
           },
     totals: macros(sumTotals(meals)),
     meals: meals.map((m) => ({
@@ -94,4 +106,24 @@ export function dayPayload(user: DayUser, from: Date, meals: DayMeal[]) {
       })),
     })),
   };
+}
+
+/** Days `daysAgo` to `daysAgo + count - 1`, newest first, from meals covering all of them. */
+export function daysPayload(
+  user: DayUser,
+  daysAgo: number,
+  count: number,
+  meals: DayMeal[],
+  now = Date.now(),
+) {
+  const off = user.utcOffsetMinutes;
+  return Array.from({ length: count }, (_, i) => {
+    const from = dayStart(off, daysAgo + i, now);
+    const to = dayStart(off, daysAgo + i - 1, now);
+    return dayPayload(
+      user,
+      from,
+      meals.filter((m) => m.eatenAt >= from && m.eatenAt < to),
+    );
+  });
 }

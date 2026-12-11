@@ -2,7 +2,7 @@ import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
 import type { Run } from "../client.ts";
 import { meals, User, users } from "../schema.ts";
 
-export type ApiDay =
+export type ApiMeals =
   | { status: "invalid" }
   | { status: "limited" }
   | { status: "ok"; user: User; meals: (typeof meals.$inferSelect)[] };
@@ -12,13 +12,13 @@ export function apiRepo(run: Run) {
   return {
     /**
      * Finds the user whose key hashes to `hash`, then as that user (RLS on) counts the request in the hourly `api`
-     * bucket and reads the meals eaten in the range `range` gives for them.
+     * bucket and reads the meals eaten in the range `range` gives for them, oldest first.
      */
-    readDay: (
+    readMeals: (
       hash: string,
       maxPerHour: number,
       range: (user: User) => [Date, Date],
-    ): Promise<ApiDay> =>
+    ): Promise<ApiMeals> =>
       run(async (tx) => {
         const [user] = await tx
           .select()

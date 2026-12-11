@@ -4,6 +4,7 @@ import { apiAction } from "../src/bot/screens/api.ts";
 import {
   bearerKey,
   dayPayload,
+  daysPayload,
   hashApiKey,
   newApiKey,
 } from "../src/domain/api.ts";
@@ -84,3 +85,30 @@ Deno.test(
     assertEquals(state.user.apiTokenHash, null);
   },
 );
+
+Deno.test("days payload splits meals into local days, newest first", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  const u = user({ utcOffsetMinutes: 60 });
+  const at = (iso: string) => meal({ eatenAt: new Date(iso), kcal: 100 });
+  const days = daysPayload(
+    u,
+    0,
+    3,
+    [
+      at("2026-12-09T10:00:00Z"),
+      at("2026-12-10T23:30:00Z"),
+      at("2026-12-11T08:00:00Z"),
+      at("2026-12-11T09:00:00Z"),
+    ],
+    now,
+  );
+  assertEquals(
+    days.map((d) => [d.date, d.meals.length]),
+    [
+      ["2026-12-11", 3],
+      ["2026-12-10", 0],
+      ["2026-12-09", 1],
+    ],
+  );
+  assertEquals(days[0].offset_minutes, 60);
+});
