@@ -1,7 +1,7 @@
 import { systemRunner, userRunner } from "./client.ts";
 export { ping } from "./client.ts";
 import { agentRunsRepo } from "./repos/agent-runs.ts";
-import { apiTokensRepo } from "./repos/api-tokens.ts";
+import { apiRepo } from "./repos/api.ts";
 import { albumsRepo } from "./repos/albums.ts";
 import { keysRepo } from "./repos/keys.ts";
 import { limitsRepo } from "./repos/limits.ts";
@@ -54,6 +54,7 @@ export function systemDb() {
   return {
     reminders: remindersRepo(systemRunner),
     mediaWaits: mediaWaitsRepo(systemRunner),
-    apiTokens: apiTokensRepo(systemRunner),
+    /** Starts without a user; each call switches to the key owner's RLS scope itself. */
+    api: apiRepo(systemRunner),
   };
 }

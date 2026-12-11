@@ -1,5 +1,5 @@
 // Read-only HTTP API for the user's own log, authenticated by the key from Settings → API access.
-import { systemDb, userDb } from "../db/index.ts";
+import { systemDb } from "../db/index.ts";
 import {
   API_MAX_DAYS_AGO,
   API_REQUESTS_PER_HOUR,
@@ -24,23 +24,29 @@ export async function handleApi(req: Request): Promise<Response> {
   if (route !== "day" && route !== "today")
     return json({ error: "not found" }, 404);
 
-  const key = bearerKey(req.headers.get("authorization"));
-  const tgId = key && (await systemDb().apiTokens.owner(await hashApiKey(key)));
-  if (!tgId) return json({ error: "invalid key" }, 401);
-
-  const db = userDb(tgId);
-  if (!(await db.limits.hit("api", API_REQUESTS_PER_HOUR, "1 hour")))
-    return json({ error: "rate limited" }, 429, { "retry-after": "600" });
-
   const daysAgo =
     route === "today" ? 0 : Number(url.searchParams.get("days_ago") ?? 0);
   if (!Number.isInteger(daysAgo) || daysAgo < 0 || daysAgo > API_MAX_DAYS_AGO)
     return json({ error: `days_ago must be 0 to ${API_MAX_DAYS_AGO}` }, 400);
 
-  const user = await db.users.get();
-  if (!user) return json({ error: "invalid key" }, 401);
-  const off = user.utcOffsetMinutes;
-  const from = dayStart(off, daysAgo);
-  const meals = await db.meals.between(from, dayStart(off, daysAgo - 1));
-  return json(dayPayload(user, from, meals));
+  const key = bearerKey(req.headers.get("authorization"));
+  if (!key) return json({ error: "invalid key" }, 401);
+  const day = await systemDb().api.readDay(
+    await hashApiKey(key),
+    API_REQUESTS_PER_HOUR,
+    (u) => [
+      dayStart(u.utcOffsetMinutes, daysAgo),
+      dayStart(u.utcOffsetMinutes, daysAgo - 1),
+    ],
+  );
+  if (day.status === "invalid") return json({ error: "invalid key" }, 401);
+  if (day.status === "limited")
+    return json({ error: "rate limited" }, 429, { "retry-after": "600" });
+  return json(
+    dayPayload(
+      day.user,
+      dayStart(day.user.utcOffsetMinutes, daysAgo),
+      day.meals,
+    ),
+  );
 }
