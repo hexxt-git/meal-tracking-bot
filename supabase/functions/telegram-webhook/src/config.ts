@@ -68,7 +68,8 @@ export const config = {
     engine: "exa",
     effort: "minimal",
     timeoutMs: 45_000,
-    maxOutputTokens: 800,
+    /** The answer is ~300 tokens; the rest is room for models that still think a lot at minimal effort (DeepSeek). */
+    maxOutputTokens: 3000,
   },
   /** A request whose media Telegram won't deliver is retried by the photo-waits job (every 20 s) for this long. */
   mediaWait: { minutes: 15 },

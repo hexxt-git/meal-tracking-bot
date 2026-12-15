@@ -46,7 +46,22 @@ export type ChatProvider =
 
 export type ResearchProvider =
   | { kind: "openrouter"; apiKey: string; maxResults: number }
-  | { kind: "custom"; connection: Connection; model: string };
+  | {
+      kind: "custom";
+      connection: Connection;
+      model: string;
+      reasoningParam: ReasoningParam;
+    };
+
+/** The reasoning effort in the request field the provider understands. */
+function reasoningField(
+  param: ReasoningParam,
+  effort: Effort,
+): Record<string, unknown> {
+  if (param === "reasoning") return { reasoning: { effort } };
+  if (param === "reasoning_effort") return { reasoning_effort: effort };
+  return {};
+}
 
 const models = createModels();
 models.setProvider(openrouterProvider());
@@ -160,9 +175,10 @@ export function providerStream(
         const payload = raw as Payload;
         delete payload.reasoning;
         delete payload.reasoning_effort;
-        const param = custom ? custom.reasoningParam : "reasoning";
-        if (param === "reasoning") payload.reasoning = { effort };
-        if (param === "reasoning_effort") payload.reasoning_effort = effort;
+        Object.assign(
+          payload,
+          reasoningField(custom ? custom.reasoningParam : "reasoning", effort),
+        );
         if (!custom)
           payload.max_completion_tokens = config.agent.maxOutputTokens;
         const user = payload.messages.find((m) => m.role === "user");
@@ -291,6 +307,7 @@ export async function researchFood(
           connectionHeaders(p.connection),
           {
             model: p.model,
+            ...reasoningField(p.reasoningParam, config.research.effort),
             max_tokens: config.research.maxOutputTokens,
             messages,
           },

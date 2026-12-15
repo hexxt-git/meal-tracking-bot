@@ -56,7 +56,12 @@ function fallbackProviders(settings: AiSettings): Providers | null {
     research:
       RESEARCH[settings.researchDepth].lookups === 0
         ? null
-        : { kind: "custom", connection, model: d.model },
+        : {
+            kind: "custom",
+            connection,
+            model: d.model,
+            reasoningParam: "reasoning_effort",
+          },
     settings,
   };
 }
@@ -92,7 +97,12 @@ export async function resolveProviders(ctx: Ctx): Promise<Providers | null> {
     depth.lookups === 0
       ? null
       : connection && c.researchModel
-        ? { kind: "custom", connection, model: c.researchModel }
+        ? {
+            kind: "custom",
+            connection,
+            model: c.researchModel,
+            reasoningParam: c.reasoningParam,
+          }
         : openRouterKey
           ? {
               kind: "openrouter",
